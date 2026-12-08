@@ -3,7 +3,7 @@ msg-auth-login-oauth_unsupported =
     ilo FJ sina li ken ala kepeken nasin `login` lon ma { $host_domain }
 
     o lukin e lipu { $applications_url }
-    o pali e nimi len ilo, o pana e ona tawa mi kepeken `fj auth add-key`
+    o pali e nimi len ilo, o pana e ona tawa mi kepeken `fj auth add-token`
 msg-auth-login-canceled = sina kama ala lon sijelo
 msg-auth-login-browser_success = sina kama lon sijelo! o weka lipu ni, o tawa ilo toki sina
 msg-auth-login-browser_failure = pakala li lon la sina ken ala kama lon sijelo
