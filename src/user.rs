@@ -1180,7 +1180,7 @@ async fn upload_key(
     let trimmed = content.trim();
     ftl_ensure!(
         force || (trimmed.starts_with("ssh-") && !trimmed.contains('\n')),
-        "msg-user-key-upload-invalid_key",
+        "msg-user-key-add-invalid_key",
         path = file.to_string_lossy(),
     );
 
