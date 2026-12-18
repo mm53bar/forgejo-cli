@@ -142,7 +142,7 @@ msg-issue-create-templates_enabled =
     oder verwenden Sie `--no-template`, um von Grund auf eine Issue zu schreiben.
 msg-issue-create-success = Issue #{ $number } erstellt: { $title }
 msg-issue-view-header =
-    { STYLE("yellow") }{ $title } { STYLE("dark-grey") }#{ $number }{ STYLE("reset") }"
+    { STYLE("yellow") }{ $title } { STYLE("dark-grey") }#{ $number }{ STYLE("reset") }
     Von { STYLE("white") }{ $author }{ STYLE("reset") } { -dash } { $state ->
         [open] { STYLE("bright-green") }Offen{ STYLE("reset") }
         [closed] { STYLE("bright-red") }Geschlossen{ STYLE("reset") }

@@ -210,7 +210,7 @@ msg-issue-create-templates_required =
     { $owner }/{ $repo } wymaga użycia szablonu.
     Wybierz szablon za pomocą flagi `--template <NAME>`.
 msg-issue-view-header =
-    { STYLE("yellow") }{ $title } { STYLE("dark-grey") }#{ $number }{ STYLE("reset") }"
+    { STYLE("yellow") }{ $title } { STYLE("dark-grey") }#{ $number }{ STYLE("reset") }
     Utworzone przez { STYLE("white") }{ $author }{ STYLE("reset") } { -dash } { $state ->
         [open] { STYLE("bright-green") }Otwarte{ STYLE("reset") }
         [closed] { STYLE("bright-red") }Zamknięte{ STYLE("reset") }

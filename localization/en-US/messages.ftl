@@ -411,7 +411,7 @@ help-cmd-issue-view = View an issue's info
 help-arg-issue-view-issue = The issue to view
 help-cmd-issue-view-body = View an issue's title and body. The default
 msg-issue-view-header =
-    {STYLE("yellow")}{$title} {STYLE("dark-grey")}#{$number}{STYLE("reset")}"
+    {STYLE("yellow")}{$title} {STYLE("dark-grey")}#{$number}{STYLE("reset")}
     By {STYLE("white")}{$author}{STYLE("reset")} {-dash} {$state ->
         [open] {STYLE("bright-green")}Open{STYLE("reset")}
         [closed] {STYLE("bright-red")}Closed{STYLE("reset")}
