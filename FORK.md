@@ -5,7 +5,7 @@ Fork of [forgejo-cli](https://codeberg.org/forgejo-contrib/forgejo-cli) (`fj`) t
 and `issue edit body` (code in `src/attach.rs`). Upstream forbids LLM-written contributions, so this
 stays a fork.
 
-- `main` mirrors upstream `main`; `homelab` is the latest upstream release tag plus our one commit.
+- `main` mirrors upstream `main`; `homelab` is the latest upstream release tag plus our commits (`--attach`, and an ssh_config fix for `pr create`).
 - Installed with `brew install mm53bar/tap/forgejo-cli` (formula in `mm53bar/homebrew-tap`).
 
 ## Moving to a new upstream release
