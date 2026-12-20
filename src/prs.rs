@@ -1332,12 +1332,14 @@ async fn create_pr(
                     .as_ref()
                     .ok_or_eyre("repo does not have clone url")?,
             );
-            let repo_ssh_host = crate::repo_url_host_name(
+            let repo_ssh_url = crate::ssh_url_parse(
                 repo_data
                     .ssh_url
                     .as_ref()
-                    .ok_or_eyre("repo does not have ssh url")?,
-            );
+                    .ok_or_eyre("repo does not have ssh url")?
+                    .as_str(),
+            )?;
+            let repo_ssh_host = crate::repo_url_host_name(&repo_ssh_url);
 
             ftl_ensure!(
                 remote_host == repo_http_host || remote_host == repo_ssh_host,
