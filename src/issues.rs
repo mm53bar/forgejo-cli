@@ -60,6 +60,10 @@ pub enum IssueSubcommand {
         #[clap(help = h!("arg-issue-create-web"))]
         #[clap(long, group = "method")]
         web: bool,
+
+        #[clap(help = h!("arg-attach"), long_help = lh!("arg-attach"))]
+        #[clap(long, value_name = "FILE[#ALT]", conflicts_with = "web")]
+        attach: Vec<crate::attach::Attachment>,
     },
     #[clap(about = h!("cmd-issue-edit"))]
     Edit {
@@ -78,6 +82,10 @@ pub enum IssueSubcommand {
         #[clap(help = h!("arg-issue-comment-body_file"))]
         #[clap(long, conflicts_with = "body")]
         body_file: Option<PathBuf>,
+
+        #[clap(help = h!("arg-attach"), long_help = lh!("arg-attach"))]
+        #[clap(long, value_name = "FILE[#ALT]")]
+        attach: Vec<crate::attach::Attachment>,
     },
     #[clap(about = h!("cmd-issue-assign"))]
     Assign {
@@ -227,7 +235,13 @@ pub enum EditCommand {
     #[clap(about = h!("cmd-issue-edit-title"))]
     Title { new_title: Option<String> },
     #[clap(about = h!("cmd-issue-edit-body"))]
-    Body { new_body: Option<String> },
+    Body {
+        new_body: Option<String>,
+
+        #[clap(help = h!("arg-attach"), long_help = lh!("arg-attach"))]
+        #[clap(long, value_name = "FILE[#ALT]")]
+        attach: Vec<crate::attach::Attachment>,
+    },
     #[clap(about = h!("cmd-issue-edit-comment"))]
     Comment {
         idx: usize,
@@ -341,6 +355,7 @@ impl IssueCommand {
                 milestone,
                 no_template,
                 web,
+                attach,
             } => {
                 create_issue(
                     repo,
@@ -352,6 +367,7 @@ impl IssueCommand {
                     milestone,
                     no_template,
                     web,
+                    attach,
                 )
                 .await?
             }
@@ -390,8 +406,8 @@ impl IssueCommand {
                 EditCommand::Title { new_title } => {
                     edit_title(repo, &api, issue.number, new_title).await?
                 }
-                EditCommand::Body { new_body } => {
-                    edit_body(repo, &api, issue.number, new_body).await?
+                EditCommand::Body { new_body, attach } => {
+                    edit_body(repo, &api, issue.number, new_body, attach).await?
                 }
                 EditCommand::Comment { idx, new_body } => {
                     edit_comment(repo, &api, issue.number, idx, new_body).await?
@@ -414,7 +430,8 @@ impl IssueCommand {
                 issue,
                 body,
                 body_file,
-            } => add_comment(repo, &api, issue.number, body, body_file).await?,
+                attach,
+            } => add_comment(repo, &api, issue.number, body, body_file, attach).await?,
             Depend(cmd) => match cmd.command {
                 IssueDependSubcommand::Add { issue, target } => {
                     add_dependencies(repo, &api, issue, target).await?
@@ -527,7 +544,9 @@ async fn create_issue(
     milestone: Option<String>,
     no_template: bool,
     web: bool,
+    attach: Vec<crate::attach::Attachment>,
 ) -> eyre::Result<()> {
+    crate::attach::ensure_unique(&attach)?;
     match (title, web) {
         (Some(title), false) => {
             let body_from_file = match body_file {
@@ -618,6 +637,7 @@ async fn create_issue(
             let number = issue
                 .number
                 .ok_or_else(|| eyre::eyre!("issue does not have number"))?;
+            crate::attach::to_issue(repo, api, number, &attach).await?;
             let title = issue
                 .title
                 .as_ref()
@@ -947,7 +967,9 @@ pub async fn add_comment(
     issue: i64,
     body: Option<String>,
     body_file: Option<PathBuf>,
+    attach: Vec<crate::attach::Attachment>,
 ) -> eyre::Result<()> {
+    crate::attach::ensure_unique(&attach)?;
     let body_from_file = match body_file {
         None => None,
         Some(ref path) => Some(crate::read_file_or_stdin(path).await?),
@@ -960,16 +982,19 @@ pub async fn add_comment(
             body
         }
     };
-    api.issue_create_comment(
-        repo.owner(),
-        repo.name(),
-        issue,
-        forgejo_api::structs::CreateIssueCommentOption {
-            body,
-            updated_at: None,
-        },
-    )
-    .await?;
+    let comment = api
+        .issue_create_comment(
+            repo.owner(),
+            repo.name(),
+            issue,
+            forgejo_api::structs::CreateIssueCommentOption {
+                body: body.clone(),
+                updated_at: None,
+            },
+        )
+        .await?;
+    let id = comment.id.ok_or_eyre("comment does not have id")?;
+    crate::attach::to_comment(repo, api, id, &body, &attach).await?;
     Ok(())
 }
 
@@ -1026,9 +1051,14 @@ pub async fn edit_body(
     api: &Forgejo,
     issue: i64,
     new_body: Option<String>,
+    attach: Vec<crate::attach::Attachment>,
 ) -> eyre::Result<()> {
+    crate::attach::ensure_unique(&attach)?;
     let new_body = match new_body {
         Some(s) => s,
+        None if !attach.is_empty() => {
+            return crate::attach::to_issue(repo, api, issue, &attach).await;
+        }
         None => {
             let issue_info = api
                 .issue_get_issue(repo.owner(), repo.name(), issue)
@@ -1059,6 +1089,7 @@ pub async fn edit_body(
         },
     )
     .await?;
+    crate::attach::to_issue(repo, api, issue, &attach).await?;
     Ok(())
 }
 

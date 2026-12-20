@@ -10,6 +10,7 @@ mod keys;
 use keys::*;
 
 mod actions;
+mod attach;
 mod auth;
 mod completion;
 mod issues;

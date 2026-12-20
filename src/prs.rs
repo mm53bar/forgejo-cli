@@ -109,6 +109,10 @@ pub enum PrSubcommand {
         #[clap(help = h!("arg-pr-create-milestone"))]
         #[clap(long)]
         milestone: Option<String>,
+
+        #[clap(help = h!("arg-attach"), long_help = lh!("arg-attach"))]
+        #[clap(long, value_name = "FILE[#ALT]", conflicts_with_all = ["web", "agit"])]
+        attach: Vec<crate::attach::Attachment>,
     },
     #[clap(about = h!("cmd-pr-view"))]
     View {
@@ -154,6 +158,10 @@ pub enum PrSubcommand {
         #[clap(help = h!("arg-pr-comment-body_file"))]
         #[clap(long, conflicts_with = "body")]
         body_file: Option<PathBuf>,
+
+        #[clap(help = h!("arg-attach"), long_help = lh!("arg-attach"))]
+        #[clap(long, value_name = "FILE[#ALT]")]
+        attach: Vec<crate::attach::Attachment>,
     },
     #[clap(about = h!("cmd-pr-assign"))]
     Assign {
@@ -285,6 +293,10 @@ pub enum EditCommand {
     Body {
         #[clap(help = h!("arg-pr-edit-body-new_body"), long_help = lh!("arg-pr-edit-body-new_body"))]
         new_body: Option<String>,
+
+        #[clap(help = h!("arg-attach"), long_help = lh!("arg-attach"))]
+        #[clap(long, value_name = "FILE[#ALT]")]
+        attach: Vec<crate::attach::Attachment>,
     },
     #[clap(about = h!("cmd-pr-edit-comment"))]
     Comment {
@@ -466,6 +478,7 @@ impl PrCommand {
                 web,
                 agit,
                 milestone,
+                attach,
             } => {
                 create_pr(
                     repo,
@@ -479,6 +492,7 @@ impl PrCommand {
                     web,
                     agit,
                     milestone,
+                    attach,
                     repo_info.remote_name(),
                 )
                 .await?
@@ -625,9 +639,9 @@ impl PrCommand {
                         let (repo, id) = try_get_pr_number(repo, &api, pr).await?;
                         crate::issues::edit_title(&repo, &api, id, new_title).await?
                     }
-                    EditCommand::Body { new_body } => {
+                    EditCommand::Body { new_body, attach } => {
                         let (repo, id) = try_get_pr_number(repo, &api, pr).await?;
-                        crate::issues::edit_body(&repo, &api, id, new_body).await?
+                        crate::issues::edit_body(&repo, &api, id, new_body, attach).await?
                     }
                     EditCommand::Comment { idx, new_body } => {
                         let (repo, id) = try_get_pr_number(repo, &api, pr).await?;
@@ -666,9 +680,10 @@ impl PrCommand {
                 pr,
                 body,
                 body_file,
+                attach,
             } => {
                 let (repo, pr) = try_get_pr_number(repo, &api, pr.map(|pr| pr.number)).await?;
-                crate::issues::add_comment(&repo, &api, pr, body, body_file).await?
+                crate::issues::add_comment(&repo, &api, pr, body, body_file, attach).await?
             }
             Review { id, command } => {
                 let id = id.map(|id| id.number);
@@ -1280,8 +1295,10 @@ async fn create_pr(
     web: bool,
     agit: bool,
     milestone: Option<String>,
+    attach: Vec<crate::attach::Attachment>,
     remote_name: Option<&str>,
 ) -> eyre::Result<()> {
+    crate::attach::ensure_unique(&attach)?;
     let mut repo_data = api.repo_get(repo.owner(), repo.name()).await?;
 
     let head_branch_name = match head {
@@ -1501,6 +1518,8 @@ async fn create_pr(
                 let number = pr
                     .number
                     .ok_or_else(|| eyre::eyre!("pr does not have number"))?;
+                let target = RepoName::new(repo_owner.clone(), repo_name.clone());
+                crate::attach::to_issue(&target, api, number, &attach).await?;
                 let title = pr
                     .title
                     .as_ref()

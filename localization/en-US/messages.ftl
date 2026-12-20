@@ -796,6 +796,14 @@ help-arg-pr-comment-body-long =
     Leaving this out will open your editor, unless --body-file is specified.
 help-arg-pr-comment-body_file = The file to read the text content of the comment from
 
+help-arg-attach = Upload a file and link it in the body (repeatable)
+help-arg-attach-long =
+    Upload a file and link it in the body
+
+    Images are embedded inline. Add alt text after a #, as in
+    `--attach './login.png#The login error'`; the file name is used otherwise.
+    Repeat the flag to attach several files.
+
 help-cmd-pr-assign = Assign users to a pull request
 help-arg-pr-assign-users = The usernames of the users to assign to this PR
 
